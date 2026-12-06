@@ -250,7 +250,169 @@ games %>%
 
 
 
+```{r}
+library(dplyr)
+library(ggplot2)
+
+cell_means <- games %>%
+  group_by(high_altitude, away_b2b) %>%
+  summarise(
+    n = n(),
+    avg_margin = mean(point_margin, na.rm = TRUE),
+    sd_margin = sd(point_margin, na.rm = TRUE),
+    se = sd_margin / sqrt(n),
+    ci = qt(0.975, df = n - 1) * se,
+    .groups = "drop"
+  ) %>%
+  mutate(
+    location = if_else(
+      high_altitude == 1,
+      "Denver/Utah",
+      "Normal arenas"
+    ),
+    rest = if_else(
+      away_b2b == 1,
+      "Short rest",
+      "Rested"
+    )
+  )
+
+ggplot(cell_means,
+       aes(x = location, y = avg_margin,
+           color = rest, group = rest)) +
+  geom_line(linewidth = 1.2) +
+  geom_point(size = 3) +
+  geom_errorbar(
+    aes(ymin = avg_margin - ci,
+        ymax = avg_margin + ci),
+    width = 0.12
+  ) +
+  geom_text(
+    aes(label = paste0("n=", n)),
+    vjust = -1.2,
+    size = 4,
+    show.legend = FALSE
+  ) +
+  scale_color_manual(
+    values = c(
+      "Rested" = "#2F5D8C",
+      "Short rest" = "#E8772E"
+    )
+  ) +
+  labs(
+    title = "Effect of Visitor Rest on Home-Team Margin",
+    x = "Arena location",
+    y = "Average home-team point margin",
+    color = "Visitor schedule",
+    caption = "Source: hoopR NBA team box-score data"
+  ) +
+  theme_minimal(base_size = 16)
+```
 
 
+
+
+```{r}
+library(broom)
+
+coef_data <- tidy(b2b_model, conf.int = TRUE) %>%
+  filter(term != "(Intercept)") %>%
+  mutate(
+    term = recode(
+      term,
+      "high_altitude" = "High altitude",
+      "away_b2b" = "Visitor back-to-back",
+      "high_altitude:away_b2b" = "Altitude x back-to-back"
+    ),
+    highlight = if_else(
+      term == "Altitude x back-to-back",
+      "Interaction",
+      "Other effects"
+    )
+  )
+
+ggplot(coef_data,
+       aes(x = estimate, y = reorder(term, estimate),
+           color = highlight)) +
+  geom_vline(xintercept = 0, linetype = "dashed") +
+  geom_errorbar(
+    aes(xmin = conf.low, xmax = conf.high),
+    width = 0.15,
+    orientation = "y"
+  ) +
+  geom_point(size = 3) +
+  scale_color_manual(
+    values = c(
+      "Other effects" = "#2F5D8C",
+      "Interaction" = "#E8772E"
+    )
+  ) +
+  labs(
+    title = "Regression Effects on Home-Team Point Margin",
+    x = "Estimated effect (points)",
+    y = NULL,
+    color = NULL,
+    caption = "95% confidence intervals; source: hoopR"
+  ) +
+  theme_minimal(base_size = 16)
+```
+
+
+```{r}
+rest_comparison <- bind_rows(
+  games %>%
+    group_by(high_altitude, away_b2b) %>%
+    summarise(
+      avg_margin = mean(point_margin),
+      .groups = "drop"
+    ) %>%
+    group_by(high_altitude) %>%
+    summarise(
+      effect = avg_margin[away_b2b == 1] -
+        avg_margin[away_b2b == 0],
+      schedule = "Back-to-back"
+    ),
+
+  games %>%
+    group_by(high_altitude, away_3in4) %>%
+    summarise(
+      avg_margin = mean(point_margin),
+      .groups = "drop"
+    ) %>%
+    group_by(high_altitude) %>%
+    summarise(
+      effect = avg_margin[away_3in4 == 1] -
+        avg_margin[away_3in4 == 0],
+      schedule = "Three in four"
+    )
+) %>%
+  mutate(
+    location = if_else(
+      high_altitude == 1,
+      "Denver/Utah",
+      "Normal arenas"
+    )
+  )
+
+ggplot(rest_comparison,
+       aes(x = location, y = effect,
+           fill = schedule)) +
+  geom_col(position = "dodge", width = 0.65) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  scale_fill_manual(
+    values = c(
+      "Back-to-back" = "#2F5D8C",
+      "Three in four" = "#E8772E"
+    )
+  ) +
+  labs(
+    title = "Short-Rest Effects by Arena Location",
+    x = "Arena location",
+    y = "Difference in average home-team margin",
+    fill = "Schedule",
+    caption = "Source: hoopR NBA team box-score data"
+  ) +
+  theme_minimal(base_size = 16)
+```
 
 
