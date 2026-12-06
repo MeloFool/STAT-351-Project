@@ -36,7 +36,7 @@ nba_games <- hoopR::load_nba_team_box(seasons = 2015:2025)
 #Exclude 2019 and 2020
 
 nba_games <- nba_games %>%
-  filter(!season %in% c(2019,2020))
+  filter(!season %in% c(2019,2020,2021))
 
 nba_games
 ```
