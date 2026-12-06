@@ -26,7 +26,10 @@ nba_games <- hoopR::load_nba_team_box(seasons = 2015:2025)
 #Exclude 2019-2021
 
 nba_games <- nba_games %>%
-  filter(!season %in% c(2019,2020,2021))
+  filter(
+    season_type == 2,
+    !season %in% c(2020,2021)
+  )
 
 nba_games
 ```
@@ -41,11 +44,12 @@ nba_games <- nba_games %>%
     
     back_to_back = ifelse(rest_days == 1, 1, 0),
     
-    three_in_four = ifelse(
-      !is.na(lag(game_date, 2))&
-        as.numeric(game_date - lag(game_date, 2)) <= 3,
-      1,0
-    )
+    three_in_four = if_else(
+  !is.na(lag(game_date, 2)) &
+    as.numeric(game_date - lag(game_date, 2)) <= 3,
+  1L, 0L,
+  missing = 0L
+)
   ) %>%
   
   ungroup()
@@ -64,5 +68,112 @@ nba_games %>%
   ) %>%
   head(20)
 ```
+
+```{r}
+nba_games <- nba_games %>%
+  filter(
+    !team_name %in% c(
+      "All-Stars",
+      "Team Candace",
+      "Team Chuck",
+      "Team Durant",
+      "Team Giannis",
+      "Team Kenny",
+      "Team LeBron",
+      "Team Shaq",
+      "Team Stephen",
+      "USA",
+      "World"
+    )
+  )
+```
+
+```{r}
+nba_games <- nba_games %>%
+  group_by(team_id, season) %>%
+  arrange(game_date, .by_group = TRUE) %>%
+  mutate(
+    previous_game = lag(game_date),
+
+    rest_days = as.numeric(
+      game_date - previous_game
+    ),
+
+    back_to_back = if_else(
+      rest_days == 1,
+      1L, 0L,
+      missing = 0L
+    ),
+
+    three_in_four = if_else(
+      !is.na(lag(game_date, 2)) &
+        as.numeric(game_date - lag(game_date, 2)) <= 3,
+      1L, 0L
+    )
+  ) %>%
+  ungroup()
+```
+
+```{r}
+nba_games %>%
+  select(
+    team_name,
+    game_date,
+    previous_game,
+    rest_days,
+    back_to_back,
+    three_in_four
+  ) %>%
+  arrange(team_name, game_date) %>%
+  head(20)
+```
+
+```{r}
+home_games <- nba_games %>%
+  filter(team_home_away == "home") %>%
+  select(
+    game_id,
+    season,
+    game_date,
+    home_team = team_name,
+    home_score = team_score,
+    home_rest = rest_days,
+    home_b2b = back_to_back,
+    home_3in4 = three_in_four
+  )
+
+away_games <- nba_games %>%
+  filter(team_home_away == "away") %>%
+  select(
+    game_id,
+    away_team = team_name,
+    away_score = team_score,
+    away_rest = rest_days,
+    away_b2b = back_to_back,
+    away_3in4 = three_in_four
+  )
+
+games <- home_games %>%
+  inner_join(away_games, by = "game_id") %>%
+  mutate(
+    point_margin = home_score - away_score
+  )
+```
+
+```{r}
+games <- games %>%
+  mutate(
+    high_altitude = if_else(
+      home_team %in% c("Nuggets", "Jazz"),
+      1L, 0L
+    )
+  )
+```
+
+
+
+
+
+
 
 
