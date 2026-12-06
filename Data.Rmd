@@ -170,6 +170,83 @@ games <- games %>%
   )
 ```
 
+```{r}
+games %>%
+  count(high_altitude)
+```
+
+```{r}
+games %>%
+  filter(high_altitude == 1) %>%
+  select(
+    game_date,
+    home_team,
+    away_team,
+    home_score,
+    away_score,
+    away_b2b,
+    away_3in4,
+    point_margin
+  ) %>%
+  head(10)
+```
+
+```{r}
+games %>%
+  group_by(high_altitude, away_b2b) %>%
+  summarise(
+    games = n(),
+    avg_point_margin = mean(point_margin, na.rm = TRUE),
+    .groups = "drop"
+  )
+```
+
+
+```{r}
+games %>%
+  group_by(high_altitude, away_b2b) %>%
+  summarise(
+    avg_margin = mean(point_margin),
+    .groups = "drop"
+  ) %>%
+  pivot_wider(
+    names_from = away_b2b,
+    values_from = avg_margin,
+    names_prefix = "b2b_"
+  ) %>%
+  mutate(
+    b2b_effect = b2b_1 - b2b_0
+  )
+```
+
+
+
+```{r}
+games %>%
+  group_by(high_altitude, away_3in4) %>%
+  summarise(
+    games = n(),
+    avg_point_margin = mean(point_margin, na.rm = TRUE),
+    .groups = "drop"
+  )
+```
+
+```{r}
+games %>%
+  group_by(high_altitude, away_3in4) %>%
+  summarise(
+    avg_margin = mean(point_margin),
+    .groups = "drop"
+  ) %>%
+  pivot_wider(
+    names_from = away_3in4,
+    values_from = avg_margin,
+    names_prefix = "three_in_four_"
+  ) %>%
+  mutate(
+    three_in_four_effect = three_in_four_1 - three_in_four_0
+  )
+```
 
 
 
