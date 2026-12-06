@@ -100,3 +100,128 @@ model_2 <- lm(visitor_margin ~ strength_diff + home_short_rest + short_rest * hi
               data = games)
 summary(model_2)$coefficients[b4, ]
 ```
+
+
+
+```{r}
+library(ggplot2)
+library(dplyr)
+
+plot_data <- cell_means %>%
+  mutate(
+    rest = factor(
+      short_rest,
+      levels = c(0, 1),
+      labels = c("Rested", "Short rest")
+    ),
+    altitude = factor(
+      high_altitude,
+      levels = c(0, 1),
+      labels = c("Normal arenas", "Denver / Utah")
+    )
+  )
+
+ggplot(plot_data, aes(x = altitude, y = mean_margin,
+                      color = rest, group = rest)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "gray50") +
+  geom_point(size = 3, position = position_dodge(width = 0.15)) +
+  geom_line(linewidth = 1, position = position_dodge(width = 0.15)) +
+  geom_errorbar(
+    aes(ymin = ci_low, ymax = ci_high),
+    width = 0.1,
+    position = position_dodge(width = 0.15)
+  ) +
+  labs(
+    title = "Visitor Scoring Margin by Rest and Arena Altitude",
+    subtitle = "Positive values favor the visiting team",
+    x = "Arena location",
+    y = "Average visitor point margin",
+    color = "Visitor rest"
+  ) +
+  theme_minimal(base_size = 13)
+```
+
+```{r}
+library(broom)
+library(ggplot2)
+library(dplyr)
+
+coef_data <- tidy(model, conf.int = TRUE) %>%
+  filter(term != "(Intercept)") %>%
+  mutate(
+    term = recode(
+      term,
+      "strength_diff" = "Team strength difference",
+      "short_rest" = "Visitor short rest",
+      "high_altitude" = "High-altitude arena",
+      "short_rest:high_altitude" = "Short rest × High altitude"
+    ),
+    term = factor(term, levels = rev(term))
+  )
+
+ggplot(coef_data, aes(x = estimate, y = term)) +
+  geom_vline(xintercept = 0, linetype = "dashed", color = "gray50") +
+  geom_errorbar(
+    aes(xmin = conf.low, xmax = conf.high),
+    width = 0.2
+  ) +
+  geom_point(size = 3) +
+  labs(
+    title = "Regression Model: Estimated Effects",
+    subtitle = "Points show estimates; bars show 95% confidence intervals",
+    x = "Estimated effect on visitor point margin",
+    y = ""
+  ) +
+  theme_minimal(base_size = 13)
+```
+```{r}
+library(emmeans)
+library(ggplot2)
+library(dplyr)
+
+rest_effects <- emmeans(
+  model,
+  ~ short_rest | high_altitude,
+  at = list(
+    short_rest = c(0, 1),
+    high_altitude = c(0, 1),
+    strength_diff = 0
+  )
+)
+
+rest_effects <- contrast(
+  rest_effects,
+  method = "revpairwise"
+) %>%
+  as.data.frame() %>%
+  mutate(
+    altitude = factor(
+      high_altitude,
+      levels = c(0, 1),
+      labels = c("Normal arenas", "Denver / Utah")
+    )
+  )
+
+rest_effects <- rest_effects %>%
+  mutate(
+    lower.CL = estimate - qt(0.975, df) * SE,
+    upper.CL = estimate + qt(0.975, df) * SE
+  )
+
+ggplot(rest_effects, aes(x = altitude, y = estimate)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "gray50") +
+  geom_point(size = 4) +
+  geom_errorbar(
+    aes(ymin = lower.CL, ymax = upper.CL),
+    width = 0.15
+  ) +
+  labs(
+    title = "Estimated Effect of Visitor Short Rest",
+    subtitle = "Team strength difference held at zero",
+    x = "Arena location",
+    y = "Short-rest effect on visitor point margin"
+  ) +
+  theme_minimal(base_size = 13)
+```
+
+
