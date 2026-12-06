@@ -1,0 +1,102 @@
+---
+title: "Model: does fatigue hurt more at altitude? (beta 4)"
+output: html_document
+---
+
+```{r}
+# Run every chunk of Data.Rmd first, in this same R session.
+# It builds the `games` table (one row per game, home + away columns) used below.
+stopifnot("Run Data.Rmd first: the `games` table was not found" = exists("games"))
+library(tidyverse)
+
+# Columns this file needs from Data.Rmd. If one gets renamed there, this says which.
+needed  <- c("season", "home_team", "away_team", "home_score", "away_score",
+             "home_b2b", "home_3in4", "away_b2b", "away_3in4", "high_altitude")
+missing <- setdiff(needed, names(games))
+if (length(missing) > 0) stop("games is missing column(s): ", paste(missing, collapse = ", "))
+```
+
+```{r}
+# 1. Look at each game from the VISITOR's side, and define short rest.
+#    visitor_margin is (re)computed here so this file doesn't depend on how Data.Rmd defines it.
+games <- games %>%
+  mutate(
+    visitor_margin  = away_score - home_score,                     # negative = visitor lost
+    short_rest      = as.integer(away_b2b == 1 | away_3in4 == 1),  # visitor on B2B or 3-in-4
+    home_short_rest = as.integer(home_b2b == 1 | home_3in4 == 1)   # used in the optional check
+  )
+```
+
+```{r}
+# 2. Team strength = each team's average point margin over that season.
+#    strength_diff > 0 means the visitor is the better team.
+team_strength <- bind_rows(
+  games %>% transmute(season, team = home_team, margin = home_score - away_score),
+  games %>% transmute(season, team = away_team, margin = away_score - home_score)
+) %>%
+  group_by(season, team) %>%
+  summarise(avg_margin = mean(margin), n_games = n(), .groups = "drop")
+
+# Sanity check: the best teams should be at the top with ~82 games each
+team_strength %>% arrange(desc(avg_margin)) %>% head(10)
+
+games <- games %>%
+  select(-any_of(c("home_strength", "away_strength", "strength_diff"))) %>%  # safe to re-run
+  left_join(team_strength %>% select(season, team, home_strength = avg_margin),
+            by = c("season", "home_team" = "team")) %>%
+  left_join(team_strength %>% select(season, team, away_strength = avg_margin),
+            by = c("season", "away_team" = "team")) %>%
+  mutate(strength_diff = away_strength - home_strength)
+```
+
+```{r}
+# 3. The 2x2 table: average visitor margin in each rest x altitude group.
+#    The n in the (short_rest = 1, high_altitude = 1) row is the slide 3 number.
+#    This table is also the data for Figure 1.
+cell_means <- games %>%
+  group_by(short_rest, high_altitude) %>%
+  summarise(
+    n           = n(),
+    mean_margin = mean(visitor_margin),
+    se          = sd(visitor_margin) / sqrt(n),
+    ci_low      = mean_margin - 1.96 * se,
+    ci_high     = mean_margin + 1.96 * se,
+    .groups = "drop"
+  )
+cell_means
+
+# "Difference of differences" straight from the table (beta 4 WITHOUT the strength control):
+# (tired - rested at altitude) - (tired - rested elsewhere)
+m <- function(r, a) cell_means$mean_margin[cell_means$short_rest == r & cell_means$high_altitude == a]
+raw_diff_in_diff <- (m(1, 1) - m(0, 1)) - (m(1, 0) - m(0, 0))
+raw_diff_in_diff
+```
+
+```{r}
+# 4. The model from slide 4.
+#    short_rest * high_altitude expands to short_rest + high_altitude + short_rest:high_altitude
+model <- lm(visitor_margin ~ strength_diff + short_rest * high_altitude, data = games)
+summary(model)
+confint(model)
+```
+
+```{r}
+# 5. Pull out beta 4 (the interaction term) with its 95% CI and p-value.
+b4 <- "short_rest:high_altitude"
+tibble(
+  estimate = unname(coef(model)[b4]),
+  ci_low   = confint(model)[b4, 1],
+  ci_high  = confint(model)[b4, 2],
+  p_value  = summary(model)$coefficients[b4, "Pr(>|t|)"]
+)
+
+# For Figure 2 (coefficient plot), this gives every term with its CI in a tidy table:
+broom::tidy(model, conf.int = TRUE)
+```
+
+```{r}
+# 6. Optional check: does beta 4 change much if we also control for the HOME team's rest?
+model_2 <- lm(visitor_margin ~ strength_diff + home_short_rest + short_rest * high_altitude,
+              data = games)
+summary(model_2)$coefficients[b4, ]
+```
