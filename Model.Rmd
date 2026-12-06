@@ -103,125 +103,195 @@ summary(model_2)$coefficients[b4, ]
 
 
 
-```{r}
+## Slide figures
+
+Run after the model chunks above. Each figure is saved to `figures/` at the size printed in its slide's box (300 dpi), ready to paste into the deck.
+
+```{r fig-setup}
+# Shared style for every slide figure: deck colors, big text, hoopR caption.
 library(ggplot2)
 library(dplyr)
+library(broom)
 
-plot_data <- cell_means %>%
-  mutate(
-    rest = factor(
-      short_rest,
-      levels = c(0, 1),
-      labels = c("Rested", "Short rest")
-    ),
-    altitude = factor(
-      high_altitude,
-      levels = c(0, 1),
-      labels = c("Normal arenas", "Denver / Utah")
-    )
+navy   <- "#2F5D8C"
+orange <- "#E8772E"
+ink    <- "gray25"
+data_caption <- "Data: hoopR (ESPN NBA team box scores), 2014-15 to 2024-25 regular seasons, excl. 2019-20 and 2020-21"
+
+theme_deck <- theme_minimal(base_size = 16) +
+  theme(
+    plot.title         = element_text(face = "bold"),
+    plot.subtitle      = element_text(color = ink, size = rel(0.85)),
+    plot.caption       = element_text(color = "gray45", size = rel(0.6), hjust = 0),
+    plot.caption.position = "plot",
+    plot.title.position   = "plot",
+    panel.grid.minor   = element_blank(),
+    legend.position    = "top",
+    legend.justification = "left"
   )
 
-ggplot(plot_data, aes(x = altitude, y = mean_margin,
-                      color = rest, group = rest)) +
-  geom_hline(yintercept = 0, linetype = "dashed", color = "gray50") +
-  geom_point(size = 3, position = position_dodge(width = 0.15)) +
-  geom_line(linewidth = 1, position = position_dodge(width = 0.15)) +
-  geom_errorbar(
-    aes(ymin = ci_low, ymax = ci_high),
-    width = 0.1,
-    position = position_dodge(width = 0.15)
-  ) +
-  labs(
-    title = "Visitor Scoring Margin by Rest and Arena Altitude",
-    subtitle = "Positive values favor the visiting team",
-    x = "Arena location",
-    y = "Average visitor point margin",
-    color = "Visitor rest"
-  ) +
-  theme_minimal(base_size = 13)
+dir.create("figures", showWarnings = FALSE)
 ```
 
-```{r}
-library(broom)
-library(ggplot2)
-library(dplyr)
+### Figure 1 (slide 5): interaction plot
 
+```{r fig1}
+# Figure 1 (slide 5): interaction plot from cell_means.
+fig1_data <- cell_means %>%
+  mutate(
+    rest  = factor(short_rest, levels = c(0, 1), labels = c("Rested", "Short rest")),
+    x_pos = high_altitude + 1 + if_else(short_rest == 1, 0.06, -0.06),  # small dodge so CIs don't overlap
+    label = paste0("n = ", scales::comma(n)),
+    # Label placement, chosen so no label sits on a line:
+    #   normal arenas -> left of the point; Denver/Utah short rest -> right of the point;
+    #   Denver/Utah rested -> just above its CI (the two points sit at the same height there)
+    above   = high_altitude == 1 & short_rest == 0,
+    label_x = case_when(high_altitude == 0 ~ x_pos - 0.07,
+                        short_rest == 1    ~ x_pos + 0.07,
+                        TRUE               ~ x_pos),
+    label_y = if_else(above, ci_high + 0.35, mean_margin),
+    label_hjust = case_when(high_altitude == 0 ~ 1, short_rest == 1 ~ 0, TRUE ~ 0.5),
+    small = n < 300                                                       # the 262 group
+  )
+
+fig1 <- ggplot(fig1_data, aes(x = x_pos, y = mean_margin, color = rest, group = rest)) +
+  geom_hline(yintercept = 0, color = "gray60", linewidth = 0.5) +
+  geom_line(linewidth = 1.2) +
+  geom_errorbar(aes(ymin = ci_low, ymax = ci_high), width = 0.05, linewidth = 0.9) +
+  geom_point(aes(shape = rest), size = 4, fill = "white", stroke = 1.6) +
+  geom_text(
+    aes(x = label_x, y = label_y, label = label, hjust = label_hjust,
+        fontface = if_else(small, "bold", "plain")),
+    color = ink, size = 4.6, show.legend = FALSE
+  ) +
+  scale_x_continuous(
+    breaks = c(1, 2), labels = c("Normal arenas", "Denver / Utah"),
+    limits = c(0.55, 2.45)
+  ) +
+  scale_y_continuous(limits = c(-6.5, 0.3), breaks = seq(-6, 0, 2),
+                     labels = scales::label_number(style_negative = "minus")) +
+  scale_color_manual(values = c("Rested" = navy, "Short rest" = orange)) +
+  scale_shape_manual(values = c("Rested" = 21, "Short rest" = 24)) +
+  labs(
+    title    = "Short rest and altitude don't stack",
+    subtitle = "Short rest costs visitors ~1.8 pts at normal arenas, but nothing extra in Denver / Utah",
+    x = NULL,
+    y = "Avg. visitor point margin",
+    color = "Visitor rest:", shape = "Visitor rest:",
+    caption = paste0("Points: group means; bars: 95% CIs. Below 0 = visitor lost.\n", data_caption)
+  ) +
+  theme_deck +
+  theme(panel.grid.major.x = element_blank())
+
+fig1
+ggsave("figures/fig1_interaction.png", fig1, width = 8.4, height = 4.6, dpi = 300, bg = "white")
+```
+
+### Figure 2 (slide 6): coefficient plot
+
+```{r fig2}
+# Figure 2 (slide 6): coefficient plot, beta 4 highlighted in orange.
 coef_data <- tidy(model, conf.int = TRUE) %>%
   filter(term != "(Intercept)") %>%
   mutate(
-    term = recode(
+    label = recode(
       term,
-      "strength_diff" = "Team strength difference",
-      "short_rest" = "Visitor short rest",
-      "high_altitude" = "High-altitude arena",
-      "short_rest:high_altitude" = "Short rest × High altitude"
+      "strength_diff"            = "β₁ Team strength gap (per pt)",
+      "short_rest"               = "β₂ Visitor on short rest",
+      "high_altitude"            = "β₃ Game in Denver / Utah",
+      "short_rest:high_altitude" = "β₄ Short rest × altitude"
     ),
-    term = factor(term, levels = rev(term))
+    label = factor(label, levels = rev(label)),   # beta 1 on top, beta 4 at the bottom
+    is_b4 = term == "short_rest:high_altitude"
   )
 
-ggplot(coef_data, aes(x = estimate, y = term)) +
+b4_row <- filter(coef_data, is_b4)
+
+fig2 <- ggplot(coef_data, aes(x = estimate, y = label, color = is_b4)) +
   geom_vline(xintercept = 0, linetype = "dashed", color = "gray50") +
-  geom_errorbar(
-    aes(xmin = conf.low, xmax = conf.high),
-    width = 0.2
-  ) +
-  geom_point(size = 3) +
-  labs(
-    title = "Regression Model: Estimated Effects",
-    subtitle = "Points show estimates; bars show 95% confidence intervals",
-    x = "Estimated effect on visitor point margin",
-    y = ""
-  ) +
-  theme_minimal(base_size = 13)
-```
-```{r}
-library(emmeans)
-library(ggplot2)
-library(dplyr)
-
-rest_effects <- emmeans(
-  model,
-  ~ short_rest | high_altitude,
-  at = list(
-    short_rest = c(0, 1),
-    high_altitude = c(0, 1),
-    strength_diff = 0
-  )
-)
-
-rest_effects <- contrast(
-  rest_effects,
-  method = "revpairwise"
-) %>%
-  as.data.frame() %>%
-  mutate(
-    altitude = factor(
-      high_altitude,
-      levels = c(0, 1),
-      labels = c("Normal arenas", "Denver / Utah")
-    )
-  )
-
-rest_effects <- rest_effects %>%
-  mutate(
-    lower.CL = estimate - qt(0.975, df) * SE,
-    upper.CL = estimate + qt(0.975, df) * SE
-  )
-
-ggplot(rest_effects, aes(x = altitude, y = estimate)) +
-  geom_hline(yintercept = 0, linetype = "dashed", color = "gray50") +
+  geom_errorbar(aes(xmin = conf.low, xmax = conf.high), width = 0.2,
+                linewidth = 1, orientation = "y") +
   geom_point(size = 4) +
-  geom_errorbar(
-    aes(ymin = lower.CL, ymax = upper.CL),
-    width = 0.15
+  annotate(
+    "text", x = b4_row$conf.high, y = 1, vjust = -1.1, hjust = 1,
+    label = sprintf("+%.2f, p = %.2f", b4_row$estimate, b4_row$p.value),
+    color = orange, fontface = "bold", size = 4.6
   ) +
+  scale_color_manual(values = c(`FALSE` = navy, `TRUE` = orange), guide = "none") +
+  scale_x_continuous(breaks = seq(-3, 4, 1),
+                     labels = scales::label_number(style_negative = "minus")) +
   labs(
-    title = "Estimated Effect of Visitor Short Rest",
-    subtitle = "Team strength difference held at zero",
-    x = "Arena location",
-    y = "Short-rest effect on visitor point margin"
+    title    = "β₄'s interval includes 0",
+    subtitle = "No evidence that short rest hurts visitors more at altitude",
+    x = "Effect on visitor point margin (points)",
+    y = NULL,
+    caption = paste0("Points: OLS estimates; bars: 95% CIs.\n", data_caption)
   ) +
-  theme_minimal(base_size = 13)
+  theme_deck +
+  theme(panel.grid.major.y = element_blank())
+
+fig2
+ggsave("figures/fig2_coefficients.png", fig2, width = 7.48, height = 4.6, dpi = 300, bg = "white")
 ```
 
+### Figure 2, simpler option: the short-rest penalty at each kind of arena
 
+```{r fig2-simple}
+# Simpler Figure 2 option: the short-rest penalty at each kind of arena,
+# from the model (team strength held fixed). Normal = beta 2; Denver/Utah = beta 2 + beta 4.
+# The gap between the two bars is exactly beta 4.
+L <- rbind(
+  "Normal arenas" = c(0, 0, 1, 0, 0),
+  "Denver / Utah" = c(0, 0, 1, 0, 1)
+)
+stopifnot(identical(names(coef(model)),
+                    c("(Intercept)", "strength_diff", "short_rest", "high_altitude",
+                      "short_rest:high_altitude")))
+fmt_pts <- function(x) sub("^-", "−", sprintf("%.1f", ifelse(abs(x) < 0.05, 0, x)))  # true minus, no "-0.0"
+pen_est <- drop(L %*% coef(model))
+pen_se  <- sqrt(diag(L %*% vcov(model) %*% t(L)))
+tcrit   <- qt(0.975, df = model$df.residual)
+
+penalty <- tibble(
+  location  = factor(rownames(L), levels = rownames(L)),
+  estimate  = pen_est,
+  conf.low  = pen_est - tcrit * pen_se,
+  conf.high = pen_est + tcrit * pen_se
+)
+penalty <- penalty %>%
+  mutate(label = paste0(fmt_pts(estimate), " pts
+95% CI ",
+                        fmt_pts(conf.low), " to ", fmt_pts(conf.high)))
+penalty   # check these against the numbers on the slide
+
+fig2_simple <- ggplot(penalty, aes(x = location, y = estimate, fill = location)) +
+  geom_hline(yintercept = 0, color = "gray40") +
+  geom_col(width = 0.5) +
+  geom_errorbar(aes(ymin = conf.low, ymax = conf.high), width = 0.12,
+                linewidth = 0.9, color = ink) +
+  # a bar of height ~0 is invisible, so mark near-zero estimates with a dot
+  geom_point(data = filter(penalty, abs(estimate) < 0.5), aes(color = location),
+             size = 5, shape = 21, fill = orange, stroke = 1.5) +
+  geom_text(
+    aes(x = as.numeric(location) + 0.3, y = estimate - 0.5, label = label),
+    hjust = 0, color = ink, size = 4.6, lineheight = 0.9
+  ) +
+  scale_color_manual(values = c("Normal arenas" = navy, "Denver / Utah" = orange), guide = "none") +
+  scale_fill_manual(values = c("Normal arenas" = navy, "Denver / Utah" = orange), guide = "none") +
+  scale_x_discrete(expand = expansion(add = c(0.5, 0.9))) +   # room for labels on the right
+  scale_y_continuous(limits = c(-3, 2.2), breaks = seq(-3, 2, 1),
+                     labels = scales::label_number(style_negative = "minus")) +
+  labs(
+    title    = "The short-rest penalty disappears at altitude",
+    subtitle = "Change in visitor margin from short rest, team strength held fixed",
+    x = NULL,
+    y = "Short-rest effect (points)",
+    caption = paste0("Bars: regression estimates; error bars: 95% CIs. Gap between bars = β₄.\n",
+                     data_caption)
+  ) +
+  theme_deck +
+  theme(panel.grid.major.x = element_blank())
+
+fig2_simple
+ggsave("figures/fig2_simple_penalty.png", fig2_simple, width = 7.48, height = 4.6, dpi = 300, bg = "white")
+```

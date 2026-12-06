@@ -156,7 +156,7 @@ away_games <- nba_games %>%
 games <- home_games %>%
   inner_join(away_games, by = "game_id") %>%
   mutate(
-    visitor_margin = away_score - home_score
+    point_margin = home_score - away_score
   )
 ```
 
