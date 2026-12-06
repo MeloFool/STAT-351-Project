@@ -20,24 +20,49 @@ library(tidyverse)
 
 
 ```{r}
-#loads and displays HoopR for 2025 season (Example)
-nba_games <- hoopR::load_nba_team_box(
-  seasons = 2025
-)
-
-View(nba_games)
-
-```
-
-```{r}
 #Load NBA data from 2015-2025
 nba_games <- hoopR::load_nba_team_box(seasons = 2015:2025)
 
-#Exclude 2019 and 2020
+#Exclude 2019-2021
 
 nba_games <- nba_games %>%
   filter(!season %in% c(2019,2020,2021))
 
 nba_games
 ```
+
+```{r}
+nba_games <- nba_games %>%
+  group_by(team_id,season) %>%
+  arrange(game_date, .by_group = TRUE) %>%
+  mutate(
+    previous_game = lag(game_date),
+    rest_days = as.numeric(game_date - previous_game),
+    
+    back_to_back = ifelse(rest_days == 1, 1, 0),
+    
+    three_in_four = ifelse(
+      !is.na(lag(game_date, 2))&
+        as.numeric(game_date - lag(game_date, 2)) <= 3,
+      1,0
+    )
+  ) %>%
+  
+  ungroup()
+```
+
+```{r}
+nba_games %>%
+  select(
+    game_id,
+    game_date,
+    team_name,
+    team_home_away,
+    rest_days,
+    back_to_back,
+    three_in_four
+  ) %>%
+  head(20)
+```
+
 
