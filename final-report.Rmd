@@ -211,10 +211,7 @@ $$
 
 # Results
 
-<!--
-Rubric: present what you found with figures and tables, then explain them in words. Don't make the
-reader interpret a plot alone; don't paste raw R output. Answer the question from the introduction,
-even if the answer is "no effect" or "the data cannot tell".
+Hi my name is Ari and this is the results section
 -->
 
 \fillin{Lead-in to Figure \ref{fig:interaction} and Table \ref{tab:cell-means}}
