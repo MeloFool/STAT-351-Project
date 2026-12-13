@@ -243,8 +243,6 @@ Raw averages do not account for how good the teams were, so team strength could 
 fig2
 ```
 
-Figure \ref{fig:coefficients} shows each estimate with its 95% confidence interval. The intervals for team strength, short rest, and altitude do not cross zero, but the interval for $\beta_4$ does.
-
 ```{r regression-table}
 tidy(model, conf.int = TRUE) %>%
   mutate(
