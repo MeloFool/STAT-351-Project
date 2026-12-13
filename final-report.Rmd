@@ -190,7 +190,7 @@ Rubric: what you did and why it suits the question; enough detail to reproduce (
 test, hypotheses); whether the model's assumptions are reasonable for this data.
 -->
 
-\fillin{We used multiple linear regression with one row per game, where the outcome is the visitor's point margin. Our question is not only whether short rest or altitude hurts visitors, but whether the effect of short rest changes with altitude. An interaction term measures that directly. Regression also lets us account for team strength, so that a weak team losing in Denver is not automatically blamed on altitude. The model is:}
+We used multiple linear regression with one row per game, where the outcome is the visitor's point margin. Our question is not only whether short rest or altitude hurts visitors, but whether the effect of short rest changes with altitude. An interaction term measures that directly. Regression also lets us account for team strength, so that a weak team losing in Denver is not automatically blamed on altitude. The model is:
 
 $$
 \begin{aligned}
@@ -199,17 +199,17 @@ $$
 \end{aligned}
 $$
 
-\fillin{Here $\text{Margin}_i$ is the visitor's points minus the home team's points in game $i$. $\text{StrengthGap}_i$ is the visitor's season-average point margin minus the home team's. $\text{ShortRest}_i$ and $\text{HighAlt}_i$ are indicators equal to 1 when the visitor is on short rest and when the game is in Denver or Utah. The intercept $\beta_0$ is the expected margin for a rested visitor at a normal arena against an equally strong team, and $\beta_1$ is the change in margin for each point of strength gap. $\beta_2$ is the effect of short rest at normal arenas, $\beta_3$ is the effect of altitude on a rested visitor, and $\varepsilon_i$ is the error term.
+Here $\text{Margin}_i$ is the visitor's points minus the home team's points in game $i$. $\text{StrengthGap}_i$ is the visitor's season-average point margin minus the home team's. $\text{ShortRest}_i$ and $\text{HighAlt}_i$ are indicators equal to 1 when the visitor is on short rest and when the game is in Denver or Utah. The intercept $\beta_0$ is the expected margin for a rested visitor at a normal arena against an equally strong team, and $\beta_1$ is the change in margin for each point of strength gap. $\beta_2$ is the effect of short rest at normal arenas, $\beta_3$ is the effect of altitude on a rested visitor, and $\varepsilon_i$ is the error term.
 
-The key term is $\beta_4$, which measures how much the short-rest effect changes at altitude. The short-rest effect is $\beta_2$ at normal arenas and $\beta_2 + \beta_4$ in Denver and Utah. A negative $\beta_4$ would mean that short rest hurts visitors more at altitude. Our hypotheses are:}
+The key term is $\beta_4$, which measures how much the short-rest effect changes at altitude. The short-rest effect is $\beta_2$ at normal arenas and $\beta_2 + \beta_4$ in Denver and Utah. A negative $\beta_4$ would mean that short rest hurts visitors more at altitude. Our hypotheses are:
 
 $$
 H_0\!: \beta_4 = 0 \qquad \text{versus} \qquad H_A\!: \beta_4 \neq 0
 $$
 
-\fillin{We tested these hypotheses with a two-sided $t$-test on $\beta_4$ at the 0.05 significance level and report 95\% confidence intervals for the coefficients. we fit a second model that adds an indicator for the home team being on short rest, to see whether the estimate of $\beta_4$ changes.}
+We tested these hypotheses with a two-sided $t$-test on $\beta_4$ at the 0.05 significance level and report 95\% confidence intervals for the coefficients. we fit a second model that adds an indicator for the home team being on short rest, to see whether the estimate of $\beta_4$ changes.
 
-\fillin{Linear regression assumes the relationship is linear. Since three of our predictors are just yes/no variables, linearity really only matters for the strength gap, where a straight line is a reasonable place to start. We also have 11,070 games, so the errors don't need to be perfectly normal for our tests and intervals to work well.}
+Linear regression assumes the relationship is linear. Since three of our predictors are just yes/no variables, linearity really only matters for the strength gap, where a straight line is a reasonable place to start. We also have 11,070 games, so the errors don't need to be perfectly normal for our tests and intervals to work well.
 
 # Results
 
@@ -295,11 +295,12 @@ Rubric: what you now know; what you're not sure about; limitations of the analys
 next (more seasons, a different sport, a method you didn't have time for).
 -->
 
-\fillin{What we now know}
+We now know that altitude does not appear to worsen the effects of fatigue, at least according to our statistical methods and B4. Our null hypothesis was B4=0, meaning that short rest would cost the same everywhere. Because B4’s 95% confidence interval included zero, we failed to reject our null hypothesis. In other words, we cannot statistically prove that altitude makes the effects of fatigue worse. However, our data did confirm that both high altitude and short rest have individual negative effects on visiting teams.
 
-\fillin{What we're not sure about, and limitations of the analysis}
+That was one major limitation of our research. We expected many more games to fall under the category of short rest and high altitude. Of the 11,070 games we gathered for our data, only 262 of them were in the criteria that we were looking for. That makes it tougher to calculate statistics with high confidence. One option was to use more seasons, if we went further back in history past 2014, we would have more data to work with. After thought and consideration, our team opted against that route because we wanted our results to reflect the current NBA. Using data from a long time ago would start to bend the data to more reflect previous eras in basketball.
 
-\fillin{What we would do next}
+Unfortunately, we were unable to cover everything we wanted to for this project. The very next thing we would look into if we had more time would be fatigue across the length of the games. Maybe the effects of altitude and short rest combined do not look significant averaged through a whole game, but we might get a clearer picture if we split the data into sections by quarter. Perhaps the 4th quarter shows that short-rested teams fall off faster when playing at a high altitude. We also would have liked to look into player age and researched how this combination affects them individually. That would require player level data, which we would need to pull separately from the box scores we got from hoopR and ESPN.
+
 
 # AI Acknowledgment {-}
 
