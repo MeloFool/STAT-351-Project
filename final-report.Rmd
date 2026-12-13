@@ -211,7 +211,20 @@ $$
 
 # Results
 
-Hi my name is Ari and this is the results section
+  We started with the raw averages and then check them with the regression, which holds team strength fixed. Figure 1 and Table 2 split every game by where it was played and weather the visitor was short on rest. A negative margin means the visitor lost.
+  
+  At Normal Arenas, the patterns is what we would expect from fatigue. Rested Visitors lost by an average of 1.55 points, while visitors on short rest lost by 3.37, which is about a difference of 1.8 points. Denver and Utah look very different though. rested visitors there lost by 4.42 points and short rest visitors lost by 4.41, which is essentially no difference. Playing in these arenas was clearly difficult for visitors, but arriving tired did not appear to make it any worse. The confidence interval was much wider for Denver and Utah, especially for the 262 short-rest games, so these two averages are far less precise than the ones for normal arenas.
+  
+  Raw averages do not account for how good the teams were, so a strong or weak team could be the driving part of the pattern. Figure 2 and Table 3 show regression, which adjusts for this.
+  
+  As expected, team strength was strongly related to the result: each additional point of strength gap was worth about 0.96 points of margin. holding strength fixed, short rest cost visitors about 1.66 points at normal arenas (95% CI for β₂: −2.17 to −1.15, p < 0.001)
+  rested visitors also did about 1.74 points worse in Denver and Utah than at other arenas (p=0.004)
+  
+  Our Research question depends on the β₄ term. if altitude made fatigue worse this estimate would be negative. Instead it was positive: 1.65 points (95% CI: −0.33 to 3.63, p = 0.102). since the interval includes zero and the p-value is above 0.05 we fail to reject the null hypothesis. Meaning that we found no evidence that short rest hurts visiting teams more in Denver and Utah than at other arenas. adding  the home teams's rest to the model did not change this conclusion either (β₄ = 1.73, p = 0.09)
+  
+  Figure 3 shows the same result as the short-rest effect at each type of arena. At normal arenas the effect was −1.66 points, and its interval stays below zero. In Denver and Utah the estimate was essentially zero, but the interval runs from about −1.9 to 1.9. An estimate near zero with this much uncertainty does not show that the penalty disappears at altitude, only that we cannot pin down its size there.
+
+
 -->
 
 \fillin{Lead-in to Figure \ref{fig:interaction} and Table \ref{tab:cell-means}}
