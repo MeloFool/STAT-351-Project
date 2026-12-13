@@ -152,11 +152,11 @@ background that a classmate who doesn't follow the NBA can read the rest (back-t
 Denver/Utah elevations, point margin); say briefly what analysts have already found and what you add.
 -->
 
-Does fatigue in the NBA worsen when playing at altitude? It's a simple question with a big impact. High altitude arenas such as Ball Arena (Denver Nuggets) and the Delta Center (Utah Jazz) already have an established and significant home field advantage due to their altitude, but if that advantage enlarges when playing teams who may already be fatigued, they could and should be able to exploit it.
+Does fatigue in the NBA worsen when playing at altitude? It's a simple question with a big impact. High-altitude arenas such as Ball Arena (Denver Nuggets) and the Delta Center (Utah Jazz) already have an established and significant home-court advantage due to their altitude (Is Impact of Denver’s Altitude Fact or Fiction?, n.d.), but if that advantage enlarges when playing teams who may already be fatigued, the Nuggets and Jazz could and should be able to exploit it.
 
-The National Basketball Association, otherwise known as the NBA, has 30 teams with an 82 game schedule (not including playoffs or an extra game due to an in-season tournament). To reach 82 games in their seasonal time frame, teams are occasionally scheduled for two games in back to back nights. This often results in teams playing at a reduced quality due to fatigue. As mentioned previously, some teams also become fatigued at a higher rate when playing in the high altitude arenas, such as the ones in Denver and Utah. These two effects are well studied and have been found to be significant. For our project, we wanted to test the data to determine whether or not the two individual affects compound together. Do the effects of high altitude worsen the effects of fatigue. In other words, would a tired team play worse at high altitude than they would at sea-level?
+The National Basketball Association, otherwise known as the NBA, has 30 teams with an 82-game schedule (not including playoffs or an extra game due to an in-season tournament). To reach 82 games in their seasonal time frame, teams are often scheduled for two games on back-to-back nights, or for three games in four nights. This often results in teams playing at a reduced quality due to fatigue (Aicardi & Bailey, 2026). As mentioned previously, some teams also become fatigued at a higher rate when playing in the high-altitude arenas, such as the ones in Denver and Utah. These two effects are well studied and have been found to be significant. For our project, we wanted to test the data to determine whether or not the two individual effects compound together. Do the effects of high altitude worsen the effects of fatigue? In other words, would a tired team play worse at high altitude than they would at sea level?
 
-By analyzing game results and scheduling data, we can better look for patterns that may not be immediately apparent or obvious. Understanding this relationship may provide valuable information on the importance of scheduling and how it affects team performance. It could also help explain why some teams have a better home field advantage then others, beyond the typical benefits of playing at home.
+By analyzing game results and scheduling data, we can better look for patterns that may not be immediately apparent or obvious. Understanding this relationship may provide valuable information on the importance of scheduling and how it affects team performance. It could also help explain why some teams have a better home-court advantage than others, beyond the typical benefits of playing at home.
 
 
 # Data
@@ -168,7 +168,7 @@ seasons excluded) and why; honest limitations.
 Example of a live number: "The final data has `r scales::comma(n_games)` games from `r n_seasons` seasons."
 -->
 
-To gather information, we used the the hoopR package in R, which provides access to ESPN box score and statistical data. The format hoopR returns is one row per team per game. To "clean" our data we reduced every game down to one row, set column variables for home and away team data, and then build flag variables for short rest and high altitude games. We chose to use 9 seasons: 2014-2015 to 2024-2025, excluding two seasons due to COVID-19 and its affects. That left us with 11,070 games and only 262 where a team on "short rest" played at high altitude. Statistically, this is not many games, it lead to a high confidence interval and a lesser ability to make a clear decision.
+To gather information, we used the hoopR package in R (Gilani, 2026), which provides access to ESPN box score and statistical data (ESPN, 2026). The format hoopR returns is one row per team per game. To "clean" our data we kept only regular-season games (dropping playoff, All-Star, and exhibition games), reduced every game down to one row, set column variables for home and away team data, and then built flag variables for short rest and high altitude games. A visitor was on short rest if, based on its game dates within the season, it had played the night before (a back-to-back) or the game was its third in four nights. Team strength was each team's average point margin over that season, including the game itself. We chose the 11 seasons from 2014-2015 to 2024-2025, minus two seasons due to COVID-19 and its effects, for 9 seasons in total. The excluded seasons, 2019-2020 and 2020-2021, were shortened and played in a bubble or with few or no fans, which would distort a home-versus-away question. That left us with 11,070 games and only 262 where a team on "short rest" played at high altitude. Statistically, this is not many games; it led to a wide confidence interval and a lesser ability to make a clear decision. Table \ref{tab:variables} lists the variables used in the analysis.
 
 ```{r variables}
 tribble(
@@ -207,9 +207,9 @@ $$
 H_0\!: \beta_4 = 0 \qquad \text{versus} \qquad H_A\!: \beta_4 \neq 0
 $$
 
-We tested these hypotheses with a two-sided $t$-test on $\beta_4$ at the 0.05 significance level and report 95\% confidence intervals for the coefficients. we fit a second model that adds an indicator for the home team being on short rest, to see whether the estimate of $\beta_4$ changes.
+We tested these hypotheses with a two-sided $t$-test on $\beta_4$ at the 0.05 significance level and report 95\% confidence intervals for the coefficients. We fit a second model that adds an indicator for the home team being on short rest, to see whether the estimate of $\beta_4$ changes.
 
-Linear regression assumes the relationship is linear. Since three of our predictors are just yes/no variables, linearity really only matters for the strength gap, where a straight line is a reasonable place to start. We also have 11,070 games, so the errors don't need to be perfectly normal for our tests and intervals to work well.
+Linear regression assumes the relationship is linear. Since three of our predictors are just yes/no variables, linearity really only matters for the strength gap, where a straight line is a reasonable place to start. We also have 11,070 games, so the errors don't need to be perfectly normal for our tests and intervals to work well. Regression also assumes the errors are independent. The same teams appear in many games, so this is not fully true, and our intervals are probably a little too narrow. This does not change our conclusion, since a wider interval for $\beta_4$ would still include zero.
 
 # Results
 
@@ -219,7 +219,7 @@ We started with the raw averages and then checked them with the regression, whic
 fig1
 ```
 
-At normal arenas, the pattern is what we would expect from fatigue. Figure \ref{fig:interaction} shows the line dropping when visitors are on short rest. In Denver and Utah it looks very different, with the two points sitting at almost the same height. Playing in these arenas was clearly difficult for visitors, but arriving tired did not appear to make it any worse.
+At normal arenas, the pattern is what we would expect from fatigue. In Figure \ref{fig:interaction}, the orange short-rest point sits clearly below the blue rested point. In Denver and Utah it looks very different, with the two points sitting at almost the same height. Playing in these arenas was clearly difficult for visitors, but arriving tired did not appear to make it any worse.
 
 ```{r cell-means}
 cell_means %>%
@@ -237,9 +237,9 @@ cell_means %>%
 
 Table \ref{tab:cell-means} gives the exact numbers. At normal arenas, rested visitors lost by an average of 1.55 points and visitors on short rest lost by 3.37, a difference of about 1.8 points. In Denver and Utah, rested visitors lost by 4.42 points and short-rest visitors lost by 4.41, which is essentially no difference. The confidence intervals are much wider for Denver and Utah, especially for the 262 short-rest games, so these two averages are far less precise.
 
-Raw averages do not account for how good the teams were, so team strength could be driving part of the pattern. The regression adjusts for this.
+Raw averages do not account for how good the teams were, so team strength could be driving part of the pattern. The regression adjusts for this. Figure \ref{fig:coefficients} shows each regression coefficient with its 95% confidence interval.
 
-```{r coefficients, fig.width=7.48, fig.height=4.6, out.width="90%", fig.cap="Regression coefficients with 95\\% confidence intervals. The interaction term, beta 4, is in orange. Data: hoopR (ESPN NBA team box scores)."}
+```{r coefficients, fig.width=7.48, fig.height=4.6, out.width="90%", fig.cap="Regression coefficients with 95\\% confidence intervals. The interaction term, $\\beta_4$, is in orange. Data: hoopR (ESPN NBA team box scores)."}
 fig2
 ```
 
@@ -263,15 +263,15 @@ tidy(model, conf.int = TRUE) %>%
         caption = "Regression of visitor point margin on team strength, short rest, altitude, and their interaction.")
 ```
 
-As shown in Table \ref{tab:regression-table}, each additional point of strength gap was worth about 0.96 points of margin. Holding strength fixed, short rest cost visitors about 1.66 points at normal arenas (95% CI for $\beta_2$: -2.17 to -1.15, p < 0.001). Rested visitors also did about 1.74 points worse in Denver and Utah than at other arenas (p = 0.004).
+As shown in Table \ref{tab:regression-table}, each additional point of strength gap was worth about 0.96 points of margin. Holding strength fixed, short rest cost visitors about 1.66 points at normal arenas (95% CI for $\beta_2$:\ `r fmt(beta2$lo)` to `r fmt(beta2$hi)`, p < 0.001). Rested visitors also did about 1.74 points worse in Denver and Utah than at other arenas (p = 0.004).
 
-Our research question depends on $\beta_4$. If altitude made fatigue worse, this estimate would be negative. Instead, it was positive: 1.65 points (95% CI: -0.33 to 3.63, p = 0.102). Since the interval includes zero and the p-value is above 0.05, we fail to reject the null hypothesis, meaning we found no evidence that short rest hurts visiting teams more in Denver and Utah than at other arenas. Adding the home team's rest to the model did not change this conclusion ($\beta_4$ = 1.73, p = 0.09).
+Our research question depends on $\beta_4$. If altitude made fatigue worse, this estimate would be negative. Instead, it was positive: 1.65 points (95% CI: `r fmt(beta4$lo)` to 3.63, p = 0.102). Since the interval includes zero and the p-value is above 0.05, we fail to reject the null hypothesis, meaning we found no evidence that short rest hurts visiting teams more in Denver and Utah than at other arenas. Adding the home team's rest to the model did not change this conclusion ($\beta_4$ = 1.73, p = 0.09).
 
-```{r penalty, fig.width=7.48, fig.height=4.6, out.width="90%", fig.cap="Effect of short rest on visitor margin at each kind of arena, from the regression (team strength held fixed), with 95\\% confidence intervals. The gap between the bars is beta 4. Data: hoopR (ESPN NBA team box scores)."}
+```{r penalty, fig.width=7.48, fig.height=4.6, out.width="90%", fig.cap="Effect of short rest on visitor margin at each kind of arena, from the regression (team strength held fixed), with 95\\% confidence intervals. The gap between the bars is $\\beta_4$. Data: hoopR (ESPN NBA team box scores)."}
 fig2_simple
 ```
 
-Figure \ref{fig:penalty} shows the short-rest effect at each type of arena. At normal arenas the effect was -1.66 points, and its interval stays below zero. In Denver and Utah the estimate was essentially zero, but the interval runs from about -1.9 to 1.9. This does not show that the penalty disappears at altitude, only that we cannot pin down its size there.
+Figure \ref{fig:penalty} shows the short-rest effect at each type of arena. At normal arenas the effect was `r fmt(beta2$est)` points, and its interval stays below zero. In Denver and Utah the estimate was essentially zero, but the interval runs from about `r fmt(penalty$conf.low[2], 1)` to `r fmt(penalty$conf.high[2], 1)`. This does not show that the penalty disappears at altitude, only that we cannot pin down its size there.
 
 # Conclusions and Future Research
 
@@ -280,11 +280,11 @@ Rubric: what you now know; what you're not sure about; limitations of the analys
 next (more seasons, a different sport, a method you didn't have time for).
 -->
 
-We now know that altitude does not appear to worsen the effects of fatigue, at least according to our statistical methods and B4. Our null hypothesis was B4=0, meaning that short rest would cost the same everywhere. Because B4’s 95% confidence interval included zero, we failed to reject our null hypothesis. In other words, we cannot statistically prove that altitude makes the effects of fatigue worse. However, our data did confirm that both high altitude and short rest have individual negative effects on visiting teams.
+We now know that altitude does not appear to worsen the effects of fatigue, at least according to our statistical methods and $\beta_4$. Our null hypothesis was $\beta_4 = 0$, meaning that short rest would cost the same everywhere. Because $\beta_4$'s 95% confidence interval included zero, we failed to reject our null hypothesis. In other words, we found no evidence that altitude makes the effects of fatigue worse. However, our data did confirm that both high altitude and short rest have individual negative effects on visiting teams.
 
-That was one major limitation of our research. We expected many more games to fall under the category of short rest and high altitude. Of the 11,070 games we gathered for our data, only 262 of them were in the criteria that we were looking for. That makes it tougher to calculate statistics with high confidence. One option was to use more seasons, if we went further back in history past 2014, we would have more data to work with. After thought and consideration, our team opted against that route because we wanted our results to reflect the current NBA. Using data from a long time ago would start to bend the data to more reflect previous eras in basketball.
+One major limitation of our research was sample size. We expected many more games to fall under the category of short rest and high altitude. Of the 11,070 games we gathered for our data, only 262 of them met the criteria that we were looking for. That makes it tougher to calculate statistics with high confidence. One option was to use more seasons. If we went further back in history, before 2014-15, we would have more data to work with. After thought and consideration, our team opted against that route because we wanted our results to reflect the current NBA. Using data from a long time ago would start to bend the data to more reflect previous eras in basketball. There are other limitations as well. Our team strength control is rough, since a season-average margin ignores things like injuries and trades. We did not account for travel or time zones, and neutral-site games are coded to the listed home team. Finally, "high altitude" only covers two teams' arenas, so we cannot separate altitude from anything else about playing in Denver or Utah.
 
-Unfortunately, we were unable to cover everything we wanted to for this project. The very next thing we would look into if we had more time would be fatigue across the length of the games. Maybe the effects of altitude and short rest combined do not look significant averaged through a whole game, but we might get a clearer picture if we split the data into sections by quarter. Perhaps the 4th quarter shows that short-rested teams fall off faster when playing at a high altitude. We also would have liked to look into player age and researched how this combination affects them individually. That would require player level data, which we would need to pull separately from the box scores we got from hoopR and ESPN.
+Unfortunately, we were unable to cover everything we wanted to for this project. The very next thing we would look into if we had more time would be fatigue across the length of the games. Maybe the effects of altitude and short rest combined do not look significant averaged through a whole game, but we might get a clearer picture if we split the data into sections by quarter. Perhaps the 4th quarter shows that short-rested teams fall off faster when playing at a high altitude. We also would have liked to look into player age and research how this combination affects them individually. That would require player-level data, which we would need to pull separately from the box scores we got from hoopR and ESPN.
 
 
 # AI Acknowledgment {-}
@@ -309,10 +309,14 @@ pkg_refs <- c(
   format(citation("broom"), style = "text")
 )
 pkg_refs <- gsub("\\s*\n\\s*", " ", pkg_refs)
-cat(paste0("- ", sort(pkg_refs)), sep = "\n")
+pkg_refs <- gsub("doi:\\S+\\s+(?=<https://doi\\.org/)", "", pkg_refs, perl = TRUE)  # keep only the DOI link
+other_refs <- c(
+  "(Aschburner, 2023). _Is impact of Denver's altitude fact or fiction?_ NBA.com, <https://www.nba.com/news/is-impact-of-denvers-altitude-fact-or-fiction>.",
+  "ESPN (n.d.). _ESPN_. ESPN.com, <https://www.espn.com/>. Accessed December 12, 2026.",
+  "Aicardi, M., & Bailey, J. (2026). Running on empty: How back-to-backs impact pace and the four factors of basketball success [Academic research paper]. Cureus Journal of Business and Economics, 3. https://doi.org/https://doi.org/10.7759/s44404-026-00155-4"
+)
+cat(paste0("- ", sort(c(pkg_refs, other_refs))), sep = "\n")
 ```
-
-ESPN. (2019). ESPN. ESPN.Com. https://www.espn.com/
 
 \newpage
 

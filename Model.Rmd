@@ -173,7 +173,7 @@ fig1 <- ggplot(fig1_data, aes(x = x_pos, y = mean_margin, color = rest, group = 
   scale_color_manual(values = c("Rested" = navy, "Short rest" = orange)) +
   scale_shape_manual(values = c("Rested" = 21, "Short rest" = 24)) +
   labs(
-    title    = "Short rest and altitude don't stack",
+    title    = "No sign that short rest and altitude stack",
     subtitle = "Short rest costs visitors ~1.8 pts at normal arenas, but nothing extra in Denver / Utah",
     x = NULL,
     y = "Avg. visitor point margin",
@@ -282,7 +282,7 @@ fig2_simple <- ggplot(penalty, aes(x = location, y = estimate, fill = location))
   scale_y_continuous(limits = c(-3, 2.2), breaks = seq(-3, 2, 1),
                      labels = scales::label_number(style_negative = "minus")) +
   labs(
-    title    = "The short-rest penalty disappears at altitude",
+    title    = "The short-rest penalty is uncertain at altitude",
     subtitle = "Change in visitor margin from short rest, team strength held fixed",
     x = NULL,
     y = "Short-rest effect (points)",
