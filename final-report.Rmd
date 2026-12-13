@@ -222,18 +222,22 @@ Linear regression assumes the relationship is linear. Since three of our predict
   As expected, team strength was strongly related to the result: each additional point of strength gap was worth about 0.96 points of margin. holding strength fixed, short rest cost visitors about 1.66 points at normal arenas (95% CI for β₂: −2.17 to −1.15, p < 0.001)
   rested visitors also did about 1.74 points worse in Denver and Utah than at other arenas (p=0.004)
   
-  Our Research question depends on the β₄ term. if altitude made fatigue worse this estimate would be negative. Instead it was positive: 1.65 points (95% CI: −0.33 to 3.63, p = 0.102). since the interval includes zero and the p-value is above 0.05 we fail to reject the null hypothesis. Meaning that we found no evidence that short rest hurts visiting teams more in Denver and Utah than at other arenas. adding  the home teams's rest to the model did not change this conclusion either (β₄ = 1.73, p = 0.09)
+  Our Research question depends on the β₄ term. if altitude made fatigue worse this estimate would be negative. Instead it was positive: 1.65 points (95% CI: −0.33 to 3.63, p = 0.102). since the interval includes zero and the p-value is above 0.05 we fail to reject the null hypothesis. Meaning that we found no evidence that short rest hurts visiting teams more in Denver and Utah than at other arenas. adding  the home teams rest to the model did not change this conclusion either (β₄ = 1.73, p = 0.09)
   
   Figure 3 shows the same result as the short-rest effect at each type of arena. At normal arenas the effect was −1.66 points, and its interval stays below zero. In Denver and Utah the estimate was essentially zero, but the interval runs from about −1.9 to 1.9. An estimate near zero with this much uncertainty does not show that the penalty disappears at altitude, only that we cannot pin down its size there.
 
 
 -->
 
-\fillin{Lead-in to Figure \ref{fig:interaction} and Table \ref{tab:cell-means}}
+# Results
+
+We started with the raw averages and then checked them with the regression, which holds team strength fixed. Figure \ref{fig:interaction} and Table \ref{tab:cell-means} split every game by where it was played and whether the visitor was on short rest. A negative margin means the visitor lost.
 
 ```{r interaction, fig.width=8.4, fig.height=4.6, out.width="100%", fig.cap="Average visitor point margin by arena and visitor rest, with 95\\% confidence intervals. Below zero means the visitor lost. Data: hoopR (ESPN NBA team box scores), 2014--15 to 2024--25 regular seasons, excluding 2019--20 and 2020--21."}
 fig1
 ```
+
+At normal arenas, the pattern is what we would expect from fatigue. Figure \ref{fig:interaction} shows the line dropping when visitors are on short rest. In Denver and Utah it looks very different, with the two points sitting at almost the same height. Playing in these arenas was clearly difficult for visitors, but arriving tired did not appear to make it any worse.
 
 ```{r cell-means}
 cell_means %>%
@@ -249,13 +253,15 @@ cell_means %>%
         caption = "Average visitor point margin by arena and visitor rest (raw averages, no controls). Data: hoopR.")
 ```
 
-\fillin{What Figure \ref{fig:interaction} and Table \ref{tab:cell-means} show}
+Table \ref{tab:cell-means} gives the exact numbers. At normal arenas, rested visitors lost by an average of 1.55 points and visitors on short rest lost by 3.37, a difference of about 1.8 points. In Denver and Utah, rested visitors lost by 4.42 points and short-rest visitors lost by 4.41, which is essentially no difference. The confidence intervals are much wider for Denver and Utah, especially for the 262 short-rest games, so these two averages are far less precise.
 
-\fillin{Lead-in to the regression results (Figure \ref{fig:coefficients} and Table \ref{tab:regression-table})}
+Raw averages do not account for how good the teams were, so team strength could be driving part of the pattern. The regression adjusts for this.
 
 ```{r coefficients, fig.width=7.48, fig.height=4.6, out.width="90%", fig.cap="Regression coefficients with 95\\% confidence intervals. The interaction term, beta 4, is in orange. Data: hoopR (ESPN NBA team box scores)."}
 fig2
 ```
+
+Figure \ref{fig:coefficients} shows each estimate with its 95% confidence interval. The intervals for team strength, short rest, and altitude do not cross zero, but the interval for $\beta_4$ does.
 
 ```{r regression-table}
 tidy(model, conf.int = TRUE) %>%
@@ -274,19 +280,18 @@ tidy(model, conf.int = TRUE) %>%
   ) %>%
   select(Term, Estimate, `Std. error`, `95\\% CI`, `p-value`) %>%
   kable(format = "latex", booktabs = TRUE, escape = FALSE, align = "lrrrr",
-        caption = "Regression of visitor point margin on team strength, short rest, altitude, and their interaction. Data: hoopR.")
+        caption = "Regression of visitor point margin on team strength, short rest, altitude, and their interaction.")
 ```
 
-\fillin{What the regression shows, and the answer to the research question}
+As shown in Table \ref{tab:regression-table}, each additional point of strength gap was worth about 0.96 points of margin. Holding strength fixed, short rest cost visitors about 1.66 points at normal arenas (95% CI for $\beta_2$: -2.17 to -1.15, p < 0.001). Rested visitors also did about 1.74 points worse in Denver and Utah than at other arenas (p = 0.004).
 
-<!-- OPTIONAL: Ari's two-bar version of the same result. Delete this chunk and its paragraph if you
-     don't need it, or if you're running long on pages. -->
+Our research question depends on $\beta_4$. If altitude made fatigue worse, this estimate would be negative. Instead, it was positive: 1.65 points (95% CI: -0.33 to 3.63, p = 0.102). Since the interval includes zero and the p-value is above 0.05, we fail to reject the null hypothesis, meaning we found no evidence that short rest hurts visiting teams more in Denver and Utah than at other arenas. Adding the home team's rest to the model did not change this conclusion ($\beta_4$ = 1.73, p = 0.09).
 
 ```{r penalty, fig.width=7.48, fig.height=4.6, out.width="90%", fig.cap="Effect of short rest on visitor margin at each kind of arena, from the regression (team strength held fixed), with 95\\% confidence intervals. The gap between the bars is beta 4. Data: hoopR (ESPN NBA team box scores)."}
 fig2_simple
 ```
 
-\fillin{Optional: what Figure \ref{fig:penalty} adds}
+Figure \ref{fig:penalty} shows the short-rest effect at each type of arena. At normal arenas the effect was -1.66 points, and its interval stays below zero. In Denver and Utah the estimate was essentially zero, but the interval runs from about -1.9 to 1.9. This does not show that the penalty disappears at altitude, only that we cannot pin down its size there.
 
 # Conclusions and Future Research
 
