@@ -309,9 +309,9 @@ Unfortunately, we were unable to cover everything we wanted to for this project.
 
 # AI Acknowledgment {-}
 
-<!-- Rubric: a short statement of which AI tools you used and how. No penalty for disclosed use. -->
+Claude Code was used to aid in the report format (The layout of this report and how text is formatted). Claude code was also used to help make the plots and tables, as well as debugging our linear regression model. To be clear, all text written in the report was 100% human written.
 
-\fillin{Which AI tools you used and how}
+We also forgot to add a AI use slide in our presentation, but we wanted to clarify that the format and plots used in the presentation also had some help from Claude Code.
 
 # References {-}
 
@@ -332,9 +332,7 @@ pkg_refs <- gsub("\\s*\n\\s*", " ", pkg_refs)
 cat(paste0("- ", sort(pkg_refs)), sep = "\n")
 ```
 
-- \fillin{Reference}
-test
-- \fillin{Reference}
+ESPN. (2019). ESPN. ESPN.Com. https://www.espn.com/
 
 \newpage
 
