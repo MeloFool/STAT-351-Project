@@ -152,9 +152,12 @@ background that a classmate who doesn't follow the NBA can read the rest (back-t
 Denver/Utah elevations, point margin); say briefly what analysts have already found and what you add.
 -->
 
-Does fatigue in the NBA worsen when playing at altitude? Its a simple question with a big impact. High altitude arenas such as Ball Arena (Denver Nuggets) and the Delta Center (Utah Jazz) already have an established and significant home field advantage due to their altitude, but if that advantage enlarges when playing teams who may already be fatigued, they could and should be able to exploit it.
+Does fatigue in the NBA worsen when playing at altitude? It's a simple question with a big impact. High altitude arenas such as Ball Arena (Denver Nuggets) and the Delta Center (Utah Jazz) already have an established and significant home field advantage due to their altitude, but if that advantage enlarges when playing teams who may already be fatigued, they could and should be able to exploit it.
 
-The National Basketball Association, otherwise known as the NBA, has 30 teams with an 82 game schedule (not including playoffs or an extra game due to an in-season tournament). To reach 82 games in their seasonal time frame, teams are occasionally scheduled for two games in back to back nights. This often results in teams playing at a reduced quality due to fatigue. As mentioned previously, some teams also become fatigued at a higher rate when playing in the high altitude arenas, such as the ones in Denver and Utah. These two affects are well studied and have been found to be significant. For our project, we wanted to test the data to determine whether or not the two individual affects compound together. Do the effects of high altitude worsen the effects of fatigue. In other words, would a tired team play worse at high altitude then they would at sea-level?
+The National Basketball Association, otherwise known as the NBA, has 30 teams with an 82 game schedule (not including playoffs or an extra game due to an in-season tournament). To reach 82 games in their seasonal time frame, teams are occasionally scheduled for two games in back to back nights. This often results in teams playing at a reduced quality due to fatigue. As mentioned previously, some teams also become fatigued at a higher rate when playing in the high altitude arenas, such as the ones in Denver and Utah. These two effects are well studied and have been found to be significant. For our project, we wanted to test the data to determine whether or not the two individual affects compound together. Do the effects of high altitude worsen the effects of fatigue. In other words, would a tired team play worse at high altitude than they would at sea-level?
+
+By analyzing game results and scheduling data, we can better look for patterns that may not be immediately apparent or obvious. Understanding this relationship may provide valuable information on the importance of scheduling and how it affects team performance. It could also help explain why some teams have a better home field advantage then others, beyond the typical benefits of playing at home.
+
 
 # Data
 
@@ -165,9 +168,7 @@ seasons excluded) and why; honest limitations.
 Example of a live number: "The final data has `r scales::comma(n_games)` games from `r n_seasons` seasons."
 -->
 
-\fillin{Source, citation, what one row is, number of rows, and time span}
-
-\fillin{Variables used and how they were built (see Table \ref{tab:variables})}
+To gather information, we used the the hoopR package in R, which provides access to ESPN box score and statistical data. The format hoopR returns is one row per team per game. To "clean" our data we reduced every game down to one row, set column variables for home and away team data, and then build flag variables for short rest and high altitude games. We chose to use 9 seasons: 2014-2015 to 2024-2025, excluding two seasons due to COVID-19 and its affects. That left us with 11,070 games and only 262 where a team on "short rest" played at high altitude. Statistically, this is not many games, it lead to a high confidence interval and a lesser ability to make a clear decision.
 
 ```{r variables}
 tribble(
@@ -181,10 +182,6 @@ tribble(
   kable(format = "latex", booktabs = TRUE,
         caption = "Variables used in the analysis.")
 ```
-
-\fillin{Cleaning choices and why}
-
-\fillin{Limitations of the data}
 
 # Statistical Methods
 
