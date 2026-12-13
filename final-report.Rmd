@@ -190,7 +190,7 @@ Rubric: what you did and why it suits the question; enough detail to reproduce (
 test, hypotheses); whether the model's assumptions are reasonable for this data.
 -->
 
-\fillin{Why a regression with an interaction term fits this question}
+\fillin{We used multiple linear regression with one row per game, where the outcome is the visitor's point margin. Our question is not only whether short rest or altitude hurts visitors, but whether the effect of short rest changes with altitude. An interaction term measures that directly. Regression also lets us account for team strength, so that a weak team losing in Denver is not automatically blamed on altitude. The model is:}
 
 $$
 \begin{aligned}
@@ -199,15 +199,17 @@ $$
 \end{aligned}
 $$
 
-\fillin{What each term means, especially beta 4}
+\fillin{Here $\text{Margin}_i$ is the visitor's points minus the home team's points in game $i$. $\text{StrengthGap}_i$ is the visitor's season-average point margin minus the home team's. $\text{ShortRest}_i$ and $\text{HighAlt}_i$ are indicators equal to 1 when the visitor is on short rest and when the game is in Denver or Utah. The intercept $\beta_0$ is the expected margin for a rested visitor at a normal arena against an equally strong team, and $\beta_1$ is the change in margin for each point of strength gap. $\beta_2$ is the effect of short rest at normal arenas, $\beta_3$ is the effect of altitude on a rested visitor, and $\varepsilon_i$ is the error term.
+
+The key term is $\beta_4$, which measures how much the short-rest effect changes at altitude. The short-rest effect is $\beta_2$ at normal arenas and $\beta_2 + \beta_4$ in Denver and Utah. A negative $\beta_4$ would mean that short rest hurts visitors more at altitude. Our hypotheses are:}
 
 $$
 H_0\!: \beta_4 = 0 \qquad \text{versus} \qquad H_A\!: \beta_4 \neq 0
 $$
 
-\fillin{The test, the significance level, and the robustness check}
+\fillin{We tested these hypotheses with a two-sided $t$-test on $\beta_4$ at the 0.05 significance level and report 95\% confidence intervals for the coefficients. we fit a second model that adds an indicator for the home team being on short rest, to see whether the estimate of $\beta_4$ changes.}
 
-\fillin{Assumptions and whether they are reasonable here}
+\fillin{Linear regression assumes the relationship is linear. Since three of our predictors are just yes/no variables, linearity really only matters for the strength gap, where a straight line is a reasonable place to start. We also have 11,070 games, so the errors don't need to be perfectly normal for our tests and intervals to work well.}
 
 # Results
 
