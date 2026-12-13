@@ -1,0 +1,337 @@
+---
+title: "Thin Air, Tired Legs"
+subtitle: "Do NBA visitors on short rest struggle more at altitude?"
+author: "Luke Lowther and Ari Crumley"
+date: "STAT 351: Sports Analytics · Fall 2026 · December 13, 2026"
+output:
+  pdf_document:
+    latex_engine: xelatex
+    number_sections: true
+    fig_caption: true
+fontsize: 11pt
+geometry: margin=1in
+linestretch: 1.15
+mainfont: Cambria
+monofont: Consolas
+header-includes:
+  - \usepackage{float}
+  - \floatplacement{figure}{H}
+  - \floatplacement{table}{H}
+  - \usepackage{booktabs}
+  - \usepackage{xcolor}
+  - \newcommand{\fillin}[1]{\textcolor{red}{[#1]}}
+  - \usepackage{fvextra}
+  - \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\}}
+---
+
+<!--
+HOW TO USE THIS FILE
+- Click Knit in RStudio to make the PDF. The first knit downloads the NBA data and may install a
+  few LaTeX packages, so give it a few minutes. Later knits are faster (the data step is cached).
+- Replace each red \fillin{...} with your own writing. Anything still red in the PDF is unfinished.
+- Text inside these comment blocks never shows up in the PDF.
+- Numbers can come straight from the analysis instead of being typed: see the example in the
+  Data section's comment. The full list of ready-made numbers is in the "key-numbers" chunk below.
+- Refer to figures and tables as Figure \ref{fig:interaction} or Table \ref{tab:cell-means}.
+  The number fills in on its own, so references can't break if you reorder things.
+- Page budget (limit is 5-10 pages, including figures and tables, not counting references or the
+  appendix): Intro ~1 page, Data ~1.5, Methods ~1, Results ~3 with figures, Conclusions ~1.
+-->
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE, message = FALSE, warning = FALSE,
+  fig.align = "center", fig.pos = "H",
+  dev = "ragg_png", dpi = 300
+)
+library(tidyverse)
+library(broom)
+library(knitr)
+```
+
+```{r data-prep, include=FALSE, cache=TRUE}
+# Same data steps as Data.Rmd, in one place.
+# If the data steps change in Data.Rmd, make the same change here.
+nba_games <- hoopR::load_nba_team_box(seasons = 2015:2025) %>%
+  filter(
+    season_type == 2,                 # regular season only
+    !season %in% c(2020, 2021)        # drop 2019-20 and 2020-21 (COVID seasons)
+  ) %>%
+  filter(!team_name %in% c(           # drop All-Star and exhibition teams
+    "All-Stars", "Team Candace", "Team Chuck", "Team Durant", "Team Giannis",
+    "Team Kenny", "Team LeBron", "Team Shaq", "Team Stephen", "USA", "World"
+  )) %>%
+  group_by(team_id, season) %>%
+  arrange(game_date, .by_group = TRUE) %>%
+  mutate(
+    previous_game = lag(game_date),
+    rest_days     = as.numeric(game_date - previous_game),
+    back_to_back  = if_else(rest_days == 1, 1L, 0L, missing = 0L),
+    three_in_four = if_else(
+      !is.na(lag(game_date, 2)) & as.numeric(game_date - lag(game_date, 2)) <= 3,
+      1L, 0L
+    )
+  ) %>%
+  ungroup()
+
+home_games <- nba_games %>%
+  filter(team_home_away == "home") %>%
+  select(game_id, season, game_date,
+         home_team = team_name, home_score = team_score, home_rest = rest_days,
+         home_b2b = back_to_back, home_3in4 = three_in_four)
+
+away_games <- nba_games %>%
+  filter(team_home_away == "away") %>%
+  select(game_id,
+         away_team = team_name, away_score = team_score, away_rest = rest_days,
+         away_b2b = back_to_back, away_3in4 = three_in_four)
+
+games <- home_games %>%
+  inner_join(away_games, by = "game_id") %>%
+  mutate(
+    point_margin  = home_score - away_score,
+    high_altitude = if_else(home_team %in% c("Nuggets", "Jazz"), 1L, 0L)
+  )
+```
+
+```{r run-model, include=FALSE}
+# Runs every R chunk of Model.Rmd (the model, cell means, and figures) on the data above.
+rmd_code <- function(path) {
+  lines  <- readLines(path, encoding = "UTF-8", warn = FALSE)
+  out    <- character(0)
+  inside <- FALSE
+  keep   <- FALSE
+  for (ln in lines) {
+    if (!inside && grepl("^```\\{r", ln)) {
+      inside <- TRUE
+      keep   <- !grepl("eval\\s*=\\s*FALSE", ln)
+      next
+    }
+    if (inside && grepl("^```\\s*$", ln)) {
+      inside <- FALSE
+      out    <- c(out, "")
+      next
+    }
+    if (inside && keep) out <- c(out, ln)
+  }
+  out
+}
+model_code <- rmd_code("Model.Rmd")
+eval(parse(text = model_code, encoding = "UTF-8"), envir = knitr::knit_global())
+```
+
+```{r key-numbers, include=FALSE}
+# Numbers to use inside sentences, e.g. `r fmt(beta4$est)` or `r fmt_p(beta4$p)`.
+fmt   <- function(x, digits = 2) sub("^-", "\u2212", formatC(x, format = "f", digits = digits))
+fmt_p <- function(p) ifelse(p < 0.001, "< 0.001", formatC(p, format = "f", digits = 3))
+coef_row <- function(m, term) {
+  s  <- coef(summary(m))
+  ci <- confint(m)
+  list(est = s[term, "Estimate"], se = s[term, "Std. Error"],
+       lo = ci[term, 1], hi = ci[term, 2], p = s[term, "Pr(>|t|)"])
+}
+
+n_games     <- nrow(games)                                              # games in the data
+n_seasons   <- n_distinct(games$season)                                 # seasons used
+n_short     <- sum(games$short_rest == 1)                               # visitor on short rest
+n_alt       <- sum(games$high_altitude == 1)                            # games in Denver/Utah
+n_tired_alt <- sum(games$short_rest == 1 & games$high_altitude == 1)    # both
+
+beta1    <- coef_row(model, "strength_diff")              # each has $est $se $lo $hi $p
+beta2    <- coef_row(model, "short_rest")
+beta3    <- coef_row(model, "high_altitude")
+beta4    <- coef_row(model, "short_rest:high_altitude")
+beta4_m2 <- coef_row(model_2, "short_rest:high_altitude") # robustness check (home rest added)
+```
+
+# Introduction
+
+<!--
+Rubric: introduce the topic and why it matters; state the research question clearly; give enough
+background that a classmate who doesn't follow the NBA can read the rest (back-to-backs, 3-in-4s,
+Denver/Utah elevations, point margin); say briefly what analysts have already found and what you add.
+-->
+
+Does fatigue in the NBA worsen when playing at altitude? Its a simple question with a big impact. High altitude arenas such as Ball Arena (Denver Nuggets) and the Delta Center (Utah Jazz) already have an established and significant home field advantage due to their altitude, but if that advantage enlarges when playing teams who may already be fatigued, they could and should be able to exploit it.
+
+The National Basketball Association, otherwise known as the NBA, has 30 teams with an 82 game schedule (not including playoffs or an extra game due to an in-season tournament). To reach 82 games in their seasonal time frame, teams are occasionally scheduled for two games in back to back nights. This often results in teams playing at a reduced quality due to fatigue. As mentioned previously, some teams also become fatigued at a higher rate when playing in the high altitude arenas, such as the ones in Denver and Utah. These two affects are well studied and have been found to be significant. For our project, we wanted to test the data to determine whether or not the two individual affects compound together. Do the effects of high altitude worsen the effects of fatigue. In other words, would a tired team play worse at high altitude then they would at sea-level?
+
+# Data
+
+<!--
+Rubric: where the data came from, with a citation; what one row is; how many rows; what time span;
+which variables and how any statistic you built was computed; cleaning choices (rows dropped,
+seasons excluded) and why; honest limitations.
+Example of a live number: "The final data has `r scales::comma(n_games)` games from `r n_seasons` seasons."
+-->
+
+\fillin{Source, citation, what one row is, number of rows, and time span}
+
+\fillin{Variables used and how they were built (see Table \ref{tab:variables})}
+
+```{r variables}
+tribble(
+  ~Variable,           ~Definition,
+  "Visitor margin",    "Visitor's points minus the home team's points",
+  "Short rest",        "Visitor on a back-to-back or 3rd game in 4 nights (1/0)",
+  "High altitude",     "Game played in Denver or Utah (1/0)",
+  "Team strength gap", "Visitor's minus home team's season-average margin",
+  "Home short rest",   "Home team on short rest (1/0; robustness check)"
+) %>%
+  kable(format = "latex", booktabs = TRUE,
+        caption = "Variables used in the analysis.")
+```
+
+\fillin{Cleaning choices and why}
+
+\fillin{Limitations of the data}
+
+# Statistical Methods
+
+<!--
+Rubric: what you did and why it suits the question; enough detail to reproduce (model, variables,
+test, hypotheses); whether the model's assumptions are reasonable for this data.
+-->
+
+\fillin{Why a regression with an interaction term fits this question}
+
+$$
+\begin{aligned}
+\text{Margin}_i = {} & \beta_0 + \beta_1\,\text{StrengthGap}_i + \beta_2\,\text{ShortRest}_i + \beta_3\,\text{HighAlt}_i \\
+& + \beta_4\,(\text{ShortRest}_i \times \text{HighAlt}_i) + \varepsilon_i
+\end{aligned}
+$$
+
+\fillin{What each term means, especially beta 4}
+
+$$
+H_0\!: \beta_4 = 0 \qquad \text{versus} \qquad H_A\!: \beta_4 \neq 0
+$$
+
+\fillin{The test, the significance level, and the robustness check}
+
+\fillin{Assumptions and whether they are reasonable here}
+
+# Results
+
+<!--
+Rubric: present what you found with figures and tables, then explain them in words. Don't make the
+reader interpret a plot alone; don't paste raw R output. Answer the question from the introduction,
+even if the answer is "no effect" or "the data cannot tell".
+-->
+
+\fillin{Lead-in to Figure \ref{fig:interaction} and Table \ref{tab:cell-means}}
+
+```{r interaction, fig.width=8.4, fig.height=4.6, out.width="100%", fig.cap="Average visitor point margin by arena and visitor rest, with 95\\% confidence intervals. Below zero means the visitor lost. Data: hoopR (ESPN NBA team box scores), 2014--15 to 2024--25 regular seasons, excluding 2019--20 and 2020--21."}
+fig1
+```
+
+```{r cell-means}
+cell_means %>%
+  arrange(high_altitude, short_rest) %>%
+  transmute(
+    Arena                 = if_else(high_altitude == 1, "Denver / Utah", "Normal arenas"),
+    `Visitor rest`        = if_else(short_rest == 1, "Short rest", "Rested"),
+    Games                 = scales::comma(n),
+    `Avg. visitor margin` = fmt(mean_margin),
+    `95% CI`              = paste0(fmt(ci_low), " to ", fmt(ci_high))
+  ) %>%
+  kable(format = "latex", booktabs = TRUE, align = "llrrr",
+        caption = "Average visitor point margin by arena and visitor rest (raw averages, no controls). Data: hoopR.")
+```
+
+\fillin{What Figure \ref{fig:interaction} and Table \ref{tab:cell-means} show}
+
+\fillin{Lead-in to the regression results (Figure \ref{fig:coefficients} and Table \ref{tab:regression-table})}
+
+```{r coefficients, fig.width=7.48, fig.height=4.6, out.width="90%", fig.cap="Regression coefficients with 95\\% confidence intervals. The interaction term, beta 4, is in orange. Data: hoopR (ESPN NBA team box scores)."}
+fig2
+```
+
+```{r regression-table}
+tidy(model, conf.int = TRUE) %>%
+  mutate(
+    Term = recode(term,
+      "(Intercept)"              = "$\\beta_0$ Intercept",
+      "strength_diff"            = "$\\beta_1$ Team strength gap",
+      "short_rest"               = "$\\beta_2$ Visitor on short rest",
+      "high_altitude"            = "$\\beta_3$ Game in Denver / Utah",
+      "short_rest:high_altitude" = "$\\beta_4$ Short rest $\\times$ altitude"
+    ),
+    Estimate     = fmt(estimate),
+    `Std. error` = fmt(std.error),
+    `95\\% CI`   = paste0(fmt(conf.low), " to ", fmt(conf.high)),
+    `p-value`    = fmt_p(p.value)
+  ) %>%
+  select(Term, Estimate, `Std. error`, `95\\% CI`, `p-value`) %>%
+  kable(format = "latex", booktabs = TRUE, escape = FALSE, align = "lrrrr",
+        caption = "Regression of visitor point margin on team strength, short rest, altitude, and their interaction. Data: hoopR.")
+```
+
+\fillin{What the regression shows, and the answer to the research question}
+
+<!-- OPTIONAL: Ari's two-bar version of the same result. Delete this chunk and its paragraph if you
+     don't need it, or if you're running long on pages. -->
+
+```{r penalty, fig.width=7.48, fig.height=4.6, out.width="90%", fig.cap="Effect of short rest on visitor margin at each kind of arena, from the regression (team strength held fixed), with 95\\% confidence intervals. The gap between the bars is beta 4. Data: hoopR (ESPN NBA team box scores)."}
+fig2_simple
+```
+
+\fillin{Optional: what Figure \ref{fig:penalty} adds}
+
+# Conclusions and Future Research
+
+<!--
+Rubric: what you now know; what you're not sure about; limitations of the analysis; what you would do
+next (more seasons, a different sport, a method you didn't have time for).
+-->
+
+\fillin{What we now know}
+
+\fillin{What we're not sure about, and limitations of the analysis}
+
+\fillin{What we would do next}
+
+# AI Acknowledgment {-}
+
+<!-- Rubric: a short statement of which AI tools you used and how. No penalty for disclosed use. -->
+
+\fillin{Which AI tools you used and how}
+
+# References {-}
+
+<!--
+Need at least three, including the data source, in one consistent format. The software entries below
+are generated from R's own citation() records. Add the rest as list items underneath, in the same
+style:  - Lastname F (Year). _Title_. Publisher or website, <https://link>.
+-->
+
+```{r references, results="asis"}
+pkg_refs <- c(
+  format(citation("hoopR"), style = "text"),
+  format(citation(), style = "text"),
+  format(citation("tidyverse"), style = "text"),
+  format(citation("broom"), style = "text")
+)
+pkg_refs <- gsub("\\s*\n\\s*", " ", pkg_refs)
+cat(paste0("- ", sort(pkg_refs)), sep = "\n")
+```
+
+- \fillin{Reference}
+- \fillin{Reference}
+
+\newpage
+
+# Appendix: Code {-}
+
+All code is also in our GitHub repository: <https://github.com/MeloFool/STAT-351-Project>.
+
+## Report code {-}
+
+```{r appendix-report, ref.label=setdiff(knitr::all_labels(), c("appendix-report", "appendix-model", "references")), eval=FALSE, echo=TRUE}
+```
+
+## Model and figure code (Model.Rmd) {-}
+
+```{r appendix-model, code=model_code, eval=FALSE, echo=TRUE}
+```

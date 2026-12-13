@@ -2,3 +2,7 @@
 .Rhistory
 .RData
 .Ruserdata
+
+# R Markdown knit output (rebuilt on every knit; avoids merge conflicts)
+final-report_cache/
+final-report_files/
